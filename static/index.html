@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Options Strategy Radar — Live Market View Advisor</title>
+<style>
+:root{
+  --bg:#0b0e14; --panel:#121722; --panel2:#161d2b; --line:#232c3f;
+  --txt:#dbe4f3; --dim:#7d8aa5; --grn:#22c55e; --red:#ef4444; --amb:#f59e0b;
+  --blu:#3b82f6; --vio:#a78bfa; --cy:#22d3ee;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.5 "Segoe UI",system-ui,sans-serif;padding-bottom:60px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:14px 22px;background:linear-gradient(180deg,#10182a,#0b0e14);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-weight:700;font-size:17px;letter-spacing:.4px}
+.logo small{display:block;font-weight:400;font-size:11px;color:var(--dim);letter-spacing:0}
+select,input[type=text]{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px}
+button{background:var(--blu);border:0;color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer}
+button.sec{background:var(--panel2);border:1px solid var(--line);color:var(--dim)}
+button:disabled{opacity:.5;cursor:wait}
+.lbl{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.6px}
+.switch{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+input[type=checkbox]{accent-color:var(--blu);width:15px;height:15px}
+main{max-width:1280px;margin:0 auto;padding:18px 22px}
+.grid{display:grid;gap:14px}
+.top{grid-template-columns:340px 1fr 1fr;margin-bottom:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.viewname{font-size:22px;font-weight:700;margin:4px 0 2px}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase}
+.b-bull{background:#12381f;color:#4ade80}.b-bear{background:#3d1518;color:#f87171}
+.b-neu{background:#17324a;color:#60a5fa}.b-vol{background:#3a2a10;color:#fbbf24}
+.gauge{position:relative;height:14px;border-radius:8px;margin:14px 0 4px;
+ background:linear-gradient(90deg,#ef4444,#f59e0b 35%,#3b82f6 50%,#f59e0b 65%,#22c55e)}
+.needle{position:absolute;top:-5px;width:4px;height:24px;background:#fff;border-radius:2px;box-shadow:0 0 6px #000;transition:left .5s}
+.gscale{display:flex;justify-content:space-between;font-size:10px;color:var(--dim)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{font-size:17px;display:block}
+.kpi .lbl{margin-bottom:2px}
+.reasons li{margin:3px 0 3px 16px;font-size:12.5px;color:#b6c2d9}
+.levels{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}
+.lv{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.lv b{color:var(--txt)}
+h2{font-size:15px;margin:2px 0 10px;color:var(--txt)}
+h2 span{color:var(--dim);font-weight:400;font-size:12px}
+.cards{grid-template-columns:repeat(auto-fill,minmax(390px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:relative}
+.card.rec{border-color:#1d5c33;box-shadow:0 0 0 1px #1d5c3355}
+.card.avoid,.card.caution{opacity:.75}
+.chead{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.chead h3{font-size:15px}
+.f-avoid{background:#3d1518;color:#f87171}.f-caution{background:#3a2a10;color:#fbbf24}
+.f-viable{background:#17324a;color:#60a5fa}.f-rec{background:#12381f;color:#4ade80}
+.grp{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px}
+.why{font-size:12px;color:var(--dim);margin:6px 0 8px}
+table.legs{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:8px}
+table.legs th{color:var(--dim);font-weight:500;text-align:left;padding:3px 6px;border-bottom:1px solid var(--line);font-size:11px}
+table.legs td{padding:4px 6px;border-bottom:1px solid #1b2334}
+.act{font-weight:700;font-size:11px}
+.buy{color:var(--grn)}.sell{color:var(--red)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px}
+.metric{background:var(--panel2);border-radius:8px;padding:6px 8px}
+.metric .lbl{font-size:10px}
+.metric b{font-size:13px}
+.pos{color:var(--grn)}.neg{color:var(--red)}
+.oiwrap{display:flex;flex-direction:column;gap:2px;font-size:10.5px}
+.o-row{display:grid;grid-template-columns:44px 1fr 52px 1fr 44px;gap:6px;align-items:center}
+.o-bar{height:11px;border-radius:3px;min-width:1px}
+.ce-bar{background:linear-gradient(90deg,#7f1d1d,#ef4444);float:right}
+.pe-bar{background:linear-gradient(270deg,#14532d,#22c55e)}
+.o-strike{text-align:center;color:var(--dim);font-weight:600}
+.o-strike.atm{color:var(--amb)}
+.o-legend{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:6px}
+.refgrid{grid-template-columns:repeat(2,1fr)}
+.ref h4{font-size:12.5px;margin-bottom:6px}
+.ref table{width:100%;border-collapse:collapse;font-size:11.5px}
+.ref td{padding:4px 6px;border-bottom:1px solid #1b2334;color:#b6c2d9;vertical-align:top}
+.ref td:first-child{color:var(--txt);font-weight:600;white-space:nowrap}
+.ref tr.hot{background:#14202e}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+footer{text-align:center;color:#3f4c66;font-size:11px;margin-top:26px}
+#status{font-size:12px;color:var(--dim)}
+.err{color:#f87171;padding:20px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.lotinp{width:74px}
+canvas.payoff{width:100%;height:130px;display:block;margin:6px 0 2px;border-radius:8px;background:#0e1320}
+.greeks{display:flex;gap:8px;font-size:11px;color:var(--dim);margin-top:6px;flex-wrap:wrap}
+.greeks b{color:var(--txt)}
+.lab{font-size:9.5px;font-weight:600;padding:1px 4px;border-radius:4px}
+.lb-long{background:#12381f;color:#4ade80}.lb-short{background:#3d1518;color:#f87171}
+.lb-cover{background:#17324a;color:#60a5fa}.lb-unwind{background:#3a2a10;color:#fbbf24}
+.lb-none{color:#3f4c66}
+button.mini{padding:3px 10px;font-size:11px}
+table.scr{width:100%;border-collapse:collapse;font-size:12.5px}
+table.scr th{color:var(--dim);text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);font-size:11px}
+table.scr td{padding:6px 8px;border-bottom:1px solid #1b2334}
+table.scr tr:hover{background:#141d2e;cursor:pointer}
+.pnl-pos{font-weight:700}
+@media print{
+  header select,header input,header button,.switch,#status,#screenerPanel,#posPanel footer{display:none!important}
+  body{background:#fff;color:#000}
+  .panel,.card{background:#fff!important;border-color:#999!important;color:#000}
+  .why,.legs td,.metric,.kpi,.lv{color:#111}
+  canvas.payoff{background:#f4f4f4}
+}
+@media(max-width:980px){.top{grid-template-columns:1fr}.refgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">⚡ Options Strategy Radar<small>Live NSE market-view → strategy engine</small></div>
+  <select id="symSel">
+    <option>NIFTY</option><option>BANKNIFTY</option><option>FINNIFTY</option>
+    <option>MIDCPNIFTY</option><option>SENSEX</option>
+    <option>RELIANCE</option><option>HDFCBANK</option><option>INFY</option>
+    <option>TCS</option><option>ICICIBANK</option>
+  </select>
+  <select id="expSel" hidden></select>
+  <input id="symCustom" type="text" placeholder="or any NSE symbol" style="width:150px">
+  <button id="goBtn">Analyze</button>
+  <button id="scrBtn" class="sec">📊 Screener</button>
+  <button id="pdfBtn" class="sec">📄 Export PDF</button>
+  <label class="switch"><input type="checkbox" id="alertChk"> 🔔 View-change alerts</label>
+  <label class="switch"><input type="checkbox" id="autoChk" checked> Auto-refresh 60s</label>
+  <label class="switch">Lot <input id="lotInp" class="lotinp" type="number" min="1"></label>
+  <span id="status"></span>
+</header>
+<main>
+  <div id="errBox"></div>
+  <section class="grid top">
+    <div class="panel" id="viewPanel">
+      <div class="lbl">Detected Market View</div>
+      <div class="viewname" id="viewName">—</div>
+      <div id="viewBadge"></div>
+      <div class="gauge"><div class="needle" id="needle" style="left:50%"></div></div>
+      <div class="gscale"><span>Strong Bear</span><span>Neutral</span><span>Strong Bull</span></div>
+      <div style="margin-top:10px;font-size:12px;color:var(--dim)">Confidence <b id="conf" style="color:var(--txt)">—</b> · Volatility score <b id="vols" style="color:var(--txt)">—</b></div>
+      <div class="levels" style="margin-top:10px" id="levels"></div>
+    </div>
+    <div class="panel">
+      <h2>Live Signal Board <span id="tsNote"></span></h2>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="panel">
+      <h2>Why this view</h2>
+      <ul class="reasons" id="reasons"></ul>
+    </div>
+  </section>
+  <h2 style="margin:16px 0 10px">🎯 Recommended Strategies <span id="recNote"></span></h2>
+  <section class="grid cards" id="stratCards"></section>
+  <section class="grid" id="posPanel" style="display:none;margin-top:16px">
+    <div class="panel"><h2>📒 Paper Positions <span>live P&L shown when the matching symbol+expiry is loaded</span></h2>
+    <div style="overflow-x:auto"><table class="scr" id="posTable"></table></div></div>
+  </section>
+  <section class="grid" id="screenerPanel" style="display:none;margin-top:16px">
+    <div class="panel"><h2>📊 F&O Screener <span id="scrMeta">OI-based ranking · click a row to analyze</span></h2>
+    <div style="overflow-x:auto"><table class="scr" id="scrTable"></table></div></div>
+  </section>
+  <h2 style="margin:20px 0 10px">Option Chain OI <span>near ATM — Call OI ◀ | ▶ Put OI</span></h2>
+  <section class="grid"><div class="panel"><div class="oiwrap" id="oiChart"></div></div></section>
+  <h2 style="margin:20px 0 10px">Strategy Playbook <span>highlighted = fits current market view</span></h2>
+  <section class="grid refgrid" id="refTables"></section>
+  <footer>Data: NSE option chain + trend history · Educational tool, not investment advice · M·Alpha · KHUSHAL JAIN</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let cur='NIFTY',autoT=null,lot=75;
+const inr=v=>v==null?'—':'₹'+Math.round(v).toLocaleString('en-IN');
+const num=v=>v==null?'—':Number(v).toLocaleString('en-IN');
+
+async function load(force){
+  $('goBtn').disabled=true;
+  $('status').innerHTML='<span class="spin"></span>analyzing '+cur+'…';
+  try{
+    const exp=$('expSel').value?'&expiry='+encodeURIComponent($('expSel').value):'';
+    const r=await fetch('/api/analyze?symbol='+cur+exp+(force?'&force=1':''));
+    const d=await r.json();
+    if(!d.ok) throw new Error(d.error||'analysis failed');
+    render(d);
+    $('status').textContent='updated '+new Date().toLocaleTimeString();
+    $('errBox').innerHTML='';
+  }catch(e){
+    $('status').textContent='error';
+    $('errBox').innerHTML='<div class="panel err">⚠ '+e.message+' — click Analyze to retry.</div>';
+  }
+  $('goBtn').disabled=false;
+}
+
+function viewMeta(v){return{bullish:['Bullish','b-bull','f-rec'],bearish:['Bearish','b-bear','f-avoid'],
+ neutral:['Neutral / Sideways','b-neu','f-viable'],volatile:['Volatile / Event','b-vol','f-caution']}[v]||['—','',''];}
+
+let lastD=null,lastView={};
+function render(d){
+  lastD=d;
+  maybeAlert(d);
+  renderPos(d);
+  const es=$('expSel');
+  es.hidden=false;
+  es.innerHTML=(d.expiry_dates||[]).map(x=>`<option ${x===d.expiry?'selected':''}>${x}</option>`).join('');
+  es.onchange=()=>load(false);
+  if(d.lot&&d.lot!==lot&&!$('lotInp').dataset.touched){lot=d.lot;}
+  $('lotInp').value=lot;
+  const[name,cls]=viewMeta(d.view);
+  $('viewName').textContent=name;
+  $('viewBadge').innerHTML='<span class="badge '+cls+'">'+d.view_label+'</span>'+(d.event?' <span class="badge b-vol">EVENT / EXIRY RISK</span>':'');
+  $('needle').style.left=(50+d.dir_norm*46)+'%';
+  $('conf').textContent=d.confidence+'%';
+  $('vols').textContent=d.vol_score;
+  $('tsNote').textContent='· '+((d.timestamp||'')+'');
+
+  $('levels').innerHTML=[
+    ['Put support',d.support,'var(--grn)'],['2nd',d.support2,'var(--grn)'],
+    ['Call resistance',d.resistance,'var(--red)'],['2nd',d.resistance2,'var(--red)']
+  ].map(([l,v,c])=>`<div class="lv">${l}<br><b style="color:${c}">${num(v)}</b></div>`).join('');
+
+  const t=d.trend||{};
+  $('kpis').innerHTML=[
+    ['Spot',num(d.spot)],['Expiry (DTE)',d.expiry.slice(0,6)+' ('+d.dte+'d)'],
+    ['PCR (OI)',d.pcr],['ATM IV',d.atm_iv+(d.term_iv?' /mo '+d.term_iv:'')],
+    ['Expected move',d.em_pct+'% · '+num(d.straddle_pts)+'pt'],
+    ['RSI-14',t.rsi14??'—'],['EMA 20/50',(t.ema20||'—')+' / '+(t.ema50||'—')],
+    ['Today',(t.chg1d>=0?'+':'')+(t.chg1d??'—')+'%'],
+  ].map(([l,v])=>`<div class="kpi"><div class="lbl">${l}</div><b>${v}</b></div>`).join('');
+
+  $('reasons').innerHTML=(d.reasons||[]).map(r=>'<li>'+r+'</li>').join('');
+
+  const recs=d.strategies.filter(s=>s.fit==='recommended');
+  $('recNote').textContent='· '+d.symbol+' '+d.expiry+' · view: '+name.toLowerCase()+
+    ' · ₹ figures at '+lot+'/lot (edit in header)';
+
+  $('stratCards').innerHTML=d.strategies.map((s,i)=>{
+    const perUnit=Math.abs(s.net||0);
+    const rs=lot*perUnit;
+    const isDebit=s.unit==='DEBIT';
+    const mp=s.maxProfit!=null?inr(lot*s.maxProfit):(s.maxProfitNote||'—');
+    const ml=s.maxLoss!=null?inr(lot*s.maxLoss):(s.maxLossNote||'—');
+    const legs=s.legs.map(l=>`<tr><td class="act ${l.action==='BUY'?'buy':'sell'}">${l.action}</td>
+      <td>${l.type} ${num(l.strike)}</td><td>₹${l.price}</td>
+      <td style="color:var(--dim)">OI ${num(l.oi)} · IV ${l.iv}</td></tr>`).join('');
+    const g=s.greeks||{};
+    return `<div class="card ${s.fit==='recommended'?'rec':''} ${s.fit}">
+      <div class="chead"><div><div class="grp">${s.group} strategy</div><h3>${s.name}</h3></div>
+      <span class="badge f-${s.fit==='recommended'?'rec':s.fit}">${s.fit}</span></div>
+      <div class="why">${s.why} <b style="color:#93a5c9">— ${s.fit_note}</b></div>
+      <table class="legs"><tr><th>Act</th><th>Strike</th><th>Prem</th><th>Chain</th></tr>${legs}</table>
+      <canvas class="payoff" id="pf${i}"></canvas>
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Net ${s.unit||''}</div><b class="${isDebit?'neg':'pos'}">${inr(isDebit?-rs:rs)}</b></div>
+        <div class="metric"><div class="lbl">Max Profit</div><b class="pos">${mp}</b></div>
+        <div class="metric"><div class="lbl">Max Loss</div><b class="neg">${ml}</b></div>
+        <div class="metric"><div class="lbl">Breakeven / POP</div><b>${(s.breakevens||[]).map(b=>num(b)).join(' / ')||'—'}<br><span style="color:var(--dim);font-weight:400">${s.pop!=null?'POP ~'+s.pop+'%':'—'}</span></b></div>
+      </div>
+      <div class="greeks"><span>Δ <b>${g.delta??'—'}</b></span><span>Γ <b>${g.gamma??'—'}</b></span>
+      <span>Θ <b class="${(g.theta||0)<0?'neg':'pos'}">${inr((g.theta||0)*lot)}/day</b></span>
+      <span>Vega <b>${inr((g.vega||0)*lot)}</b>/1%</span>
+      <button class="sec mini" onclick="track(${i})" style="margin-left:auto">＋ Track</button></div></div>`;
+  }).join('');
+  d.strategies.forEach((s,i)=>drawPayoff($('pf'+i),s,d));
+
+  const maxOI=Math.max(...d.oi_view.map(r=>Math.max(r.ce_oi,r.pe_oi)),1);
+  const labC={'Long Buildup':'lb-long','Short Buildup':'lb-short','Short Covering':'lb-cover','Long Unwinding':'lb-unwind'};
+  const labT={'Long Buildup':'LB','Short Buildup':'SB','Short Covering':'SC','Long Unwinding':'LU','—':''};
+  $('oiChart').innerHTML='<div class="o-legend"><span>◀ Call OI (resistance)</span><span>LB long buildup · SB short buildup · SC short covering · LU long unwinding</span><span>Put OI (support) ▶</span></div>'+
+    d.oi_view.map(r=>`<div class="o-row">
+      <span style="text-align:right;color:${r.ce_chg>0?'#f87171':'#64748b'}">${(r.ce_oi/1000).toFixed(1)}k <span class="lab ${labC[r.ce_lab]||'lb-none'}">${labT[r.ce_lab]||''}</span></span>
+      <div><div class="o-bar ce-bar" style="width:${r.ce_oi/maxOI*100}%"></div></div>
+      <span class="o-strike ${r.strike===d.atm?'atm':''}">${num(r.strike)}</span>
+      <div style="text-align:right"><div class="o-bar pe-bar" style="width:${r.pe_oi/maxOI*100}%"></div></div>
+      <span style="color:${r.pe_chg>0?'#4ade80':'#64748b'}"><span class="lab ${labC[r.pe_lab]||'lb-none'}">${labT[r.pe_lab]||''}</span> ${(r.pe_oi/1000).toFixed(1)}k</span></div>`).join('');
+
+  const groups=[
+    ['Bullish — market up',['bull_call_spread','Covered Call','Long Call']],
+    ['Bearish — market down',['bear_call_spread','Bear Put Spread','Protective Put']],
+    ['Neutral / Sideways — range',['short_straddle','short_strangle','iron_condor','iron_butterfly']],
+    ['Volatile — big event move',['long_straddle','long_strangle']]];
+  const keyName={bull_call_spread:'Bull Call Spread',long_call:'Long Call',covered_call:'Covered Call',
+    bear_put_spread:'Bear Put Spread',bear_call_spread:'Bear Call Spread',protective_put:'Protective Put',
+    short_straddle:'Short Straddle',short_strangle:'Short Strangle',iron_condor:'Iron Condor',
+    iron_butterfly:'Iron Butterfly',long_straddle:'Long Straddle',long_strangle:'Long Strangle'};
+  $('refTables').innerHTML=groups.map(([title,keys])=>{
+    const rows=d.strategies.filter(s=>keys.includes(s.key)).map(s=>{
+      const hot=s.fit==='recommended';
+      return `<tr class="${hot?'hot':''}"><td>${hot?'<span class="dot" style="background:var(--grn)"></span>':''}${s.name}</td>
+        <td>${s.legs.map(l=>`${l.action} ${num(l.strike)} ${l.type}`).join(' + ')}</td>
+        <td>${s.why.split(':')[0].split(';')[0]}</td></tr>`;}).join('');
+    return `<div class="panel ref"><h4>${title}</h4><table>
+      <tr style="color:var(--dim)"><th style="text-align:left">Strategy</th><th style="text-align:left">Live setup</th><th style="text-align:left">Use when</th></tr>${rows}</table></div>`;
+  }).join('');
+}
+
+function drawPayoff(cv,s,d){
+  if(!cv)return;
+  const W=cv.clientWidth||380,H=130,dp=window.devicePixelRatio||1;
+  cv.width=W*dp;cv.height=H*dp;
+  const ctx=cv.getContext('2d');ctx.scale(dp,dp);
+  const spot=d.spot,R=Math.max(d.straddle_pts*3,spot*0.02),lo=spot-R,hi=spot+R;
+  const pnl=S=>{let p=(s.unit==='DEBIT'?-(s.net||0):(s.net||0));
+    for(const l of s.legs){const sign=l.action==='BUY'?1:-1;
+      p+=sign*(l.type==='CE'?Math.max(S-l.strike,0):Math.max(l.strike-S,0));}
+    return p*lot;};
+  const N=140,pts=[];let mn=0,mx=0;
+  for(let i=0;i<=N;i++){const x=lo+(hi-lo)*i/N,y=pnl(x);pts.push([x,y]);mn=Math.min(mn,y);mx=Math.max(mx,y);}
+  const pad=10,sx=v=>pad+(v-lo)/(hi-lo)*(W-2*pad),sy=v=>H-pad-(v-mn)/((mx-mn)||1)*(H-2*pad);
+  const poly=()=>{ctx.beginPath();ctx.moveTo(sx(pts[0][0]),sy(0));pts.forEach(([x,y])=>ctx.lineTo(sx(x),sy(y)));ctx.lineTo(sx(pts[N][0]),sy(0));ctx.closePath();};
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,sy(0));ctx.clip();poly();ctx.fillStyle='rgba(34,197,94,.18)';ctx.fill();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(0,sy(0),W,H-sy(0));ctx.clip();poly();ctx.fillStyle='rgba(239,68,68,.18)';ctx.fill();ctx.restore();
+  ctx.strokeStyle='#3f4c66';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(pad,sy(0));ctx.lineTo(W-pad,sy(0));ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1.6;ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(sx(x),sy(y)):ctx.moveTo(sx(x),sy(y)));ctx.stroke();
+  ctx.strokeStyle='#f59e0b';ctx.beginPath();ctx.moveTo(sx(spot),pad);ctx.lineTo(sx(spot),H-pad);ctx.stroke();
+  ctx.fillStyle='#f59e0b';ctx.font='9px Segoe UI';ctx.fillText('spot',sx(spot)+3,pad+6);
+  (s.breakevens||[]).forEach(b=>{if(b>lo&&b<hi){ctx.strokeStyle='#22d3ee';ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(sx(b),pad);ctx.lineTo(sx(b),H-pad);ctx.stroke();ctx.setLineDash([]);}});
+  ctx.fillStyle='#7d8aa5';ctx.fillText('P&L at expiry (₹, '+lot+'/lot)',pad+2,H-3);
+}
+function maybeAlert(d){
+  const prev=lastView[d.symbol];
+  lastView[d.symbol]={view:d.view,event:d.event,conf:d.confidence};
+  if(!$('alertChk').checked)return;
+  let t=null,b=null;
+  if(prev&&prev.view!==d.view){t=`${d.symbol} view changed: ${prev.view} → ${d.view}`;b=`Confidence ${d.confidence}% · top: ${d.strategies.find(s=>s.fit==='recommended')?.name||'—'}`;}
+  else if(prev&&d.event&&!prev.event){t=`${d.symbol}: event/expiry risk detected`;b=`IV ${d.atm_iv} · DTE ${d.dte}`;}
+  if(!t)return;
+  if(!('Notification' in window))return alert(t+' — '+b);
+  if(Notification.permission==='granted')new Notification(t,{body:b});
+  else if(Notification.permission!=='denied')Notification.requestPermission().then(p=>{if(p==='granted')new Notification(t,{body:b})});
+}
+const getPos=()=>{try{return JSON.parse(localStorage.getItem('radar_pos')||'[]')}catch(e){return[]}};
+function track(i){
+  const s=lastD.strategies[i];
+  const p={id:Date.now(),symbol:lastD.symbol,expiry:lastD.expiry,name:s.name,
+    unit:s.unit,net:s.net,lot:lot,legs:s.legs,spot:lastD.spot,when:new Date().toLocaleString()};
+  localStorage.setItem('radar_pos',JSON.stringify([...getPos(),p]));
+  renderPos(lastD);
+}
+function closePos(id){localStorage.setItem('radar_pos',JSON.stringify(getPos().filter(p=>p.id!==id)));renderPos(lastD);}
+function priceOf(d,strike,type){const r=(d.all_prices||[]).find(x=>x[0]===strike);return r?(type==='CE'?r[1]:r[2]):null;}
+function renderPos(d){
+  const pos=getPos();
+  $('posPanel').style.display=pos.length?'':'none';
+  if(!pos.length)return;
+  $('posTable').innerHTML='<tr><th>Opened</th><th>Symbol</th><th>Expiry</th><th>Strategy</th><th>Legs</th><th>Entry net</th><th>Live P&L</th><th></th></tr>'+
+  pos.map(p=>{
+    let pnl='—';
+    if(d&&p.symbol===d.symbol&&p.expiry===d.expiry){
+      let v=0,ok=true;
+      for(const l of p.legs){const cur=priceOf(d,l.strike,l.type);if(cur==null){ok=false;break;}
+        v+=(l.action==='BUY'?cur-l.price:l.price-cur);}
+      if(ok)pnl=`<span class="pnl-pos ${v*p.lot>=0?'pos':'neg'}">${inr(v*p.lot)}</span>`;
+    }
+    return `<tr onclick="jumpTo('${p.symbol}','${p.expiry}')"><td>${p.when}</td><td><b>${p.symbol}</b></td><td>${p.expiry}</td>
+      <td>${p.name}</td><td style="color:var(--dim)">${p.legs.map(l=>`${l.action} ${num(l.strike)} ${l.type} @${l.price}`).join(' · ')}</td>
+      <td>${p.unit==='DEBIT'?'-':'+'}${inr(p.net*p.lot)}</td><td>${pnl}</td>
+      <td><button class="sec mini" onclick="event.stopPropagation();closePos(${p.id})">✕</button></td></tr>`;
+  }).join('');
+}
+function jumpTo(sym,exp){$('symCustom').value='';$('symSel').value=sym;cur=sym;
+  const go=()=>{if([...$('expSel').options].some(o=>o.value===exp)){$('expSel').value=exp;load(false);}};
+  load(false);setTimeout(go,1200);}
+async function runScreener(){
+  $('screenerPanel').style.display='';
+  $('scrTable').innerHTML='<tr><td style="color:var(--dim)">⏳ scanning 20 F&O symbols (1 request each, ~30–60s)…</td></tr>';
+  try{
+    const r=await fetch('/api/screener?force=1');const d=await r.json();
+    if(!d.ok)throw new Error(d.error||'screener failed');
+    $('scrMeta').textContent='OI-based ranking · '+d.generated+' · click a row to analyze';
+    $('scrTable').innerHTML='<tr><th>#</th><th>Symbol</th><th>Spot</th><th>View</th><th>Conf</th><th>PCR</th><th>ATM IV</th><th>ExpMove</th><th>Support / Resistance</th><th>Top strategy</th></tr>'+
+      d.rows.map((x,i)=>`<tr onclick="pick('${x.symbol}')"><td>${i+1}</td><td><b>${x.symbol}</b>${x.event?' ⚡':''}</td>
+        <td>${num(x.spot)}</td><td><span class="badge ${viewMeta(x.view)[1]}">${viewMeta(x.view)[0]}</span></td>
+        <td>${x.conf}%</td><td>${x.pcr??'—'}</td><td>${x.atm_iv??'—'}</td><td>${x.em_pct}%</td>
+        <td>${num(x.support)} / ${num(x.resistance)}</td><td>${x.top_strategy}</td></tr>`).join('')+
+      (d.errors.length?`<tr><td colspan="10" style="color:#f87171">${d.errors.join(' · ')}</td></tr>`:'');
+  }catch(e){$('scrTable').innerHTML='<tr><td class="err">⚠ '+e.message+'</td></tr>';}
+}
+function pick(sym){$('symCustom').value='';$('symSel').value=sym;setSym(sym);}
+function setSym(sym){cur=sym.toUpperCase().trim();$('expSel').value='';localStorage.setItem('radar_sym',cur);load(false);}
+$('scrBtn').onclick=runScreener;
+$('pdfBtn').onclick=()=>{renderPos(lastD);window.print();};
+$('alertChk').onchange=e=>{if(e.target.checked&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();};
+$('goBtn').onclick=()=>{const c=$('symCustom').value.trim();setSym(c||$('symSel').value);};
+$('symSel').onchange=()=>{$('symCustom').value='';setSym($('symSel').value);};
+$('symCustom').onkeydown=e=>{if(e.key==='Enter'){$('goBtn').click();}};
+$('lotInp').oninput=e=>{lot=Math.max(1,+e.target.value||1);e.target.dataset.touched=1;load(false);};
+$('autoChk').onchange=()=>{schedule();};
+function schedule(){clearInterval(autoT);if($('autoChk').checked)autoT=setInterval(()=>load(true),60000);}
+const saved=localStorage.getItem('radar_sym');if(saved){cur=saved;$('symSel').value=saved;}
+schedule();load(false);
+</script>
+</body>
+</html>
