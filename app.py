@@ -105,9 +105,6 @@ def yahoo_closes(symbol):
     r.raise_for_status()
     res = r.json()["chart"]["result"][0]
     closes = [c for c in res["indicators"]["quote"][0]["close"] if c is not None]
-    live = res["meta"].get("regularMarketPrice")
-    if live and closes and abs(closes[-1] - live) > 1e-9:
-        closes.append(live)
     return closes
 
 
@@ -273,10 +270,16 @@ def analyze(symbol, expiry=None, lite=False):
     if not lite:
         try:
             closes = yahoo_closes(symbol)
-            trend = {"available": True, "close": round(closes[-1], 2),
-                     "ema20": round(ema(closes, 20), 2), "ema50": round(ema(closes, 50), 2),
-                     "rsi14": round(rsi(closes), 1),
-                     "chg1d": round((closes[-1] / closes[-2] - 1) * 100, 2)}
+            if closes and abs(closes[-1] - s) / max(s, 1) < 0.0015:
+                prev_close = closes[-2] if len(closes) > 1 else closes[-1]
+                closes_live = closes
+            else:
+                prev_close = closes[-1] if closes else s
+                closes_live = closes + [s]
+            trend = {"available": True, "close": round(s, 2),
+                     "ema20": round(ema(closes_live, 20), 2), "ema50": round(ema(closes_live, 50), 2),
+                     "rsi14": round(rsi(closes_live), 1),
+                     "chg1d": round((s / prev_close - 1) * 100, 2)}
         except Exception as e:
             errs.append(f"trend history: {e}")
 
@@ -308,6 +311,12 @@ def analyze(symbol, expiry=None, lite=False):
             elif r >= 55: dir_score += 0.5; why.append(f"RSI {r}: positive momentum")
             elif r <= 32: dir_score += 0.5; why.append(f"RSI {r}: oversold, fresh shorts risky")
             elif r <= 45: dir_score -= 0.5; why.append(f"RSI {r}: weak momentum")
+        c1d = trend.get("chg1d")
+        if c1d is not None:
+            if c1d <= -1.0: dir_score -= 1.5; why.append(f"intraday {c1d}%: sharp sell-off today")
+            elif c1d <= -0.4: dir_score -= 1.0; why.append(f"intraday {c1d}%: soft today")
+            elif c1d >= 1.0: dir_score += 1.5; why.append(f"intraday +{c1d}%: strong buy-back today")
+            elif c1d >= 0.4: dir_score += 1.0; why.append(f"intraday +{c1d}%: firm today")
 
     iv_low = iv_high = False
     if atm_iv:
